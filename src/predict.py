@@ -40,7 +40,10 @@ def estimate(models, carat, cut, color, clarity, depth=61.8, table=57.0, x=None,
     row = pd.DataFrame([dict(carat=carat, cut=cut, color=color, clarity=clarity,
                              depth=depth, table=table, x=x, y=y, z=z)])
     X = encode(row)
-    lo, mid, hi = (float(np.exp(models[k].predict(X)[0])) for k in ("low", "mid", "high"))
+    offset = models.get("offset", 0.0)  # calibration margin, in log-price
+    mid = float(np.exp(models["mid"].predict(X)[0]))
+    lo = float(np.exp(models["low"].predict(X)[0] - offset))
+    hi = float(np.exp(models["high"].predict(X)[0] + offset))
     # Quantile models are trained separately, so keep the three numbers in order.
     lo, hi = min(lo, mid), max(hi, mid)
     return Estimate(round(lo), round(mid), round(hi))

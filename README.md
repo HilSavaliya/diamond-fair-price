@@ -16,8 +16,12 @@ Trained on 53,917 diamonds, tested on 10,784 stones the model never saw:
 | Gradient boosting (what the app uses) | **$260** | **4.6%** |
 
 The "usual range" comes from two extra models trained on the 10th and 90th percentile.
-On the test set it contains the real price **76.5%** of the time (the target was 80%),
-and it's about 19% wide for a typical stone.
+On their own they were overconfident: the range caught the real price only 75.2% of the time
+when it should be 80%. So I hold back a quarter of the training data, measure how far the
+two models miss on it, and widen the range by that amount (conformalized quantile regression).
+After that the range catches **79.8%** of test prices and is about 20% wide for a typical stone.
+I also checked it by stone size, since big stones are rare in the data: it stays between 78.9%
+and 81.1% in every size group from under 0.5 carat to over 2 carats.
 
 ## What I learned
 
@@ -41,7 +45,7 @@ python -m pytest         # 4 tests
 ## How it's built
 
 - `src/features.py`: cleans the data and turns the grades into ranks (Fair < Good < ... < Ideal)
-- `src/train.py`: trains the baseline, the main model and the two range models
+- `src/train.py`: trains the baseline, the main model and the two range models, then calibrates the range
 - `src/predict.py`: one stone in, a price range and a verdict out
 - `app.py`: the Gradio demo
 
@@ -51,7 +55,7 @@ python -m pytest         # 4 tests
   so use it as a sanity check, not an appraisal.
 - It only knows the four Cs plus measurements. Fluorescence, shape,
   certificate lab and polish aren't in the data.
-- The range is a bit too narrow (76.5% instead of 80%). Calibrating it on a held-out set
-  (conformal prediction) is the next thing I want to try.
+- An 80% range still means 1 stone in 5 is priced outside it. It tells you a quote is
+  unusual, not that it's wrong.
 
 Data: the `diamonds` dataset from ggplot2, via [seaborn-data](https://github.com/mwaskom/seaborn-data).

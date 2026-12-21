@@ -47,8 +47,16 @@ def main():
     baseline = LinearRegression().fit(lin_tr, y_tr)
 
     mid = gbm(loss="squared_error").fit(X_tr, y_tr)
-    low = gbm(loss="quantile", quantile=LOW_Q).fit(X_tr, y_tr)
-    high = gbm(loss="quantile", quantile=HIGH_Q).fit(X_tr, y_tr)
+
+    # The range: fit the 10th/90th percentile models on 3/4 of the training data, then use the
+    # last 1/4 to measure how often they miss and widen the range by exactly that much
+    # (conformalized quantile regression). Without this step the range was too narrow.
+    X_fit, X_cal, y_fit, y_cal = train_test_split(X_tr, y_tr, test_size=0.25, random_state=7)
+    low = gbm(loss="quantile", quantile=LOW_Q).fit(X_fit, y_fit)
+    high = gbm(loss="quantile", quantile=HIGH_Q).fit(X_fit, y_fit)
+    misses = np.maximum(low.predict(X_cal) - y_cal, y_cal - high.predict(X_cal))
+    n = len(misses)
+    offset = float(np.quantile(misses, np.ceil((n + 1) * (HIGH_Q - LOW_Q)) / n, method="higher"))
 
     price = np.exp(y_te)
 
@@ -59,18 +67,20 @@ def main():
             "median_pct_error": round(float(np.median(np.abs(p - price) / price) * 100), 2),
         }
 
-    lo, hi = np.exp(low.predict(X_te)), np.exp(high.predict(X_te))
+    raw_lo, raw_hi = np.exp(low.predict(X_te)), np.exp(high.predict(X_te))
+    lo, hi = np.exp(low.predict(X_te) - offset), np.exp(high.predict(X_te) + offset)
     metrics = {
         "rows_used": int(len(df)),
         "test_rows": int(len(X_te)),
         "baseline_linear": scores(baseline.predict(lin_te)),
         "gradient_boosting": scores(mid.predict(X_te)),
+        "fair_range_coverage_pct_before_calibration": round(float(np.mean((price >= raw_lo) & (price <= raw_hi)) * 100), 1),
         "fair_range_coverage_pct": round(float(np.mean((price >= lo) & (price <= hi)) * 100), 1),
         "fair_range_median_width_pct": round(float(np.median((hi - lo) / price) * 100), 1),
     }
 
     MODEL.parent.mkdir(exist_ok=True)
-    joblib.dump({"mid": mid, "low": low, "high": high}, MODEL)
+    joblib.dump({"mid": mid, "low": low, "high": high, "offset": offset}, MODEL)
     REPORT.write_text(json.dumps(metrics, indent=2))
     print(json.dumps(metrics, indent=2))
 
