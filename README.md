@@ -43,6 +43,22 @@ python app.py            # opens the demo in your browser
 python -m pytest         # 4 tests
 ```
 
+## Verified local example
+
+The demo handler was run with a freshly trained model for a 1.00 ct stone, Ideal cut,
+G color, VS1 clarity and a quote of USD 7,000. Actual output:
+
+```text
+Estimated fair price: $6,847
+Usual range: $6,440–$7,551
+Quoted price: $7,000 (+2%), inside the usual range
+```
+
+The fresh training run measured $259.9 mean absolute error, 4.54% median percentage
+error, and 79.6% calibrated range coverage on 10,784 held-out stones from the 53,917
+cleaned rows. The historical README results above are retained for comparison; dependency
+versions can cause small differences. The example is illustrative, not a professional appraisal.
+
 ## How it's built
 
 - `src/features.py`: cleans the data and turns the grades into ranks (Fair < Good < ... < Ideal)
