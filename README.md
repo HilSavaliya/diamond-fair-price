@@ -1,15 +1,19 @@
 # Diamond Fair Price | Price Estimation
 
-> **Portfolio learning project:** developed with AI assistance. Results below describe the documented dataset experiments, not production performance.
+[![Tests](https://github.com/HilSavaliya/diamond-fair-price/actions/workflows/tests.yml/badge.svg)](https://github.com/HilSavaliya/diamond-fair-price/actions/workflows/tests.yml)
+
+> **Portfolio learning project:** developed with AI assistance. [Verified local price example](#verified-local-example) · [Run instructions](#run-it).
+
+**Verified experiment:** 4.54% median absolute percentage error and 79.6% calibrated range coverage on 10,784 held-out historical US retail records using measured dimensions. The four-grade demo approximates missing measurements; the benchmark is not a separate evaluation of that demo or current market prices.
 
 Give it a diamond's carat, cut, color and clarity, plus the price you were quoted.
-It tells you what similar stones usually cost and whether the quote looks high, low or normal.
+It estimates a range from historical retail data and compares a quote with that range. It is not an appraisal or a current market valuation.
 
 Inspired by Surat's diamond industry, this project explores how far a simple model can get at estimating a diamond price from its certificate details.
 
 ## Results
 
-Trained on 53,917 diamonds, tested on 10,784 stones the model never saw:
+The dataset has 53,917 cleaned rows: 43,133 in the training partition and 10,784 in the held-out test partition. The range models use a separate calibration split within the training partition. The original full-feature experiment used measured dimensions:
 
 | Model | Average error | Median error |
 |---|---|---|
@@ -38,8 +42,9 @@ and 81.1% in every size group from under 0.5 carat to over 2 carats.
 
 ```bash
 pip install -r requirements.txt
-python -m src.train      # downloads the data, trains in about 10 seconds, prints the numbers above
+python -m src.train      # downloads the data, trains the models, and prints evaluation results
 python app.py            # opens the demo in your browser
+python -m pip install pytest  # optional test dependency
 python -m pytest         # 4 tests
 ```
 
@@ -70,7 +75,10 @@ versions can cause small differences. The example is illustrative, not a profess
 
 - The prices are US retail listings from the classic `diamonds` dataset, not Surat trade prices,
   so use it as a sanity check, not an appraisal.
-- It only knows the four Cs plus measurements. Fluorescence, shape,
+- It only knows the four Cs plus measurements. In the interactive demo, missing dimensions
+  are approximated using a round-brilliant formula, so the full-feature benchmark does not
+  establish the four-input demo's accuracy.
+- Fluorescence, shape,
   certificate lab and polish aren't in the data.
 - An 80% range still means 1 stone in 5 is priced outside it. It tells you a quote is
   unusual, not that it's wrong.
